@@ -1,0 +1,19 @@
+<!doctype html>
+<html><head>
+<title>Rate limits - Acme API docs</title>
+<meta property="article:published_time" content="2026-11-02">
+</head><body>
+<h1>Rate limits</h1>
+<p>The Acme API limits each workspace to a fixed number of requests per minute. Limits apply per API key, not per user.</p>
+<h2>Limits by plan</h2>
+<table>
+<tr><th>Plan</th><th>Requests per minute</th><th>Burst</th></tr>
+<tr><td>Starter</td><td>60 requests per minute</td><td>10</td></tr>
+<tr><td>Team</td><td>120 requests per minute</td><td>30</td></tr>
+<tr><td>Enterprise</td><td>600 requests per minute</td><td>120</td></tr>
+</table>
+<h2>Retry rules</h2>
+<p>When the API returns status 429, wait 2 seconds and retry with exponential backoff. Do not retry more than five times.</p>
+<h2>Headers</h2>
+<p>Every response includes X-RateLimit-Remaining and X-RateLimit-Reset.</p>
+</body></html>

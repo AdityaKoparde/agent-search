@@ -1,0 +1,34 @@
+<!doctype html>
+<html><head>
+<title>Acme platform guide - authentication</title>
+<meta property="article:published_time" content="2026-10-18">
+</head><body>
+<h1>Acme platform guide</h1>
+<p>This guide explains how agents and services connect to the Acme platform. It covers keys, scopes, webhooks and errors.</p>
+<h2>Getting started</h2>
+<p>Create a workspace, then invite at least one admin. A workspace can hold up to 200 members on the Team plan.</p>
+<p>Every call needs a base URL and a key. The base URL is https://api.acme.example/v2 for all plans.</p>
+<h2>Authentication</h2>
+<h3>API keys</h3>
+<p>Create an API key in the dashboard under Settings, then Keys. A key starts with acme_live_ and must stay secret. Rotate a key every 90 days.</p>
+<h3>Scopes</h3>
+<p>A key carries scopes: read, write and admin. The read scope allows GET requests only. The admin scope is needed to change billing settings.</p>
+<h3>Token lifetime</h3>
+<p>Short lived tokens expire after 3600 seconds. Refresh them with the refresh endpoint before they expire.</p>
+<h2>Webhooks</h2>
+<p>Register a webhook URL and we send an event when a job finishes. We retry a failed webhook five times with a growing delay, starting at 30 seconds.</p>
+<p>Webhook payloads are signed with the header X-Acme-Signature. Verify the signature with your workspace secret.</p>
+<h2>Errors</h2>
+<p>An error returns a code, a message and a request id. Keep the request id when you open a support ticket.</p>
+<p>Status 401 means the key is missing or expired. Status 403 means the key lacks the scope for that route. Status 422 means the body is valid JSON but a field is wrong.</p>
+<h2>Pagination</h2>
+<p>List routes return 50 items by default and 200 at most. Pass the cursor from the response to get the next page.</p>
+<h2>File uploads</h2>
+<p>Uploads go to a signed URL. The signed URL expires after 15 minutes and accepts files up to 512 MB.</p>
+<h2>Regions and data</h2>
+<p>You can pin a workspace to the US or the EU region. Data does not leave the pinned region. Moving a region takes up to 24 hours and needs an admin key.</p>
+<h2>Limits and quotas</h2>
+<p>Storage quota is 10 GB on Starter, 100 GB on Team and 1 TB on Enterprise. A single request body must stay under 5 MB.</p>
+<h2>Support</h2>
+<p>Email support answers within one business day on the Team plan. Enterprise plans include a two hour response target.</p>
+</body></html>
