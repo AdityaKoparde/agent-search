@@ -291,7 +291,7 @@ def parse_markdown(md: str, url: str) -> dict[str, Any]:
         warnings.append("no date on the page; freshness is unknown")
     if WALL.search(raw_text):
         warnings.append("login wall or paywall text found; content may be incomplete")
-    if body_tokens < 120:
+    if body_tokens < 60:
         warnings.append("very little text; the page may need JavaScript to render")
     probe = raw_text.lower()
     hits = [note for pattern, note in INJECTION if re.search(pattern, probe)]
@@ -384,7 +384,7 @@ def parse(html: str, url: str) -> dict[str, Any]:
         warnings.append("no date on the page; freshness is unknown")
     if WALL.search(raw_text):
         warnings.append("login wall or paywall text found; content may be incomplete")
-    if body_tokens < 120:
+    if body_tokens < 60 or (body_tokens < 120 and soup.find_all("script")):
         warnings.append("very little text; the page may need JavaScript to render")
     if len(soup.find_all("script")) > 20 and body_tokens < 300:
         warnings.append("many scripts and little text; likely a JavaScript shell")
