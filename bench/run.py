@@ -6,6 +6,7 @@ Run from the project root:  python bench/run.py
 from __future__ import annotations
 
 import json
+import os
 import pathlib
 import sys
 
@@ -26,6 +27,7 @@ def full_page_tokens(url: str) -> int:
 
 
 def main() -> int:
+    os.chdir(ROOT)  # fixtures are relative to the project root
     questions = json.loads(QUESTIONS.read_text(encoding="utf-8"))
     rows = []
     stale_top3 = 0
