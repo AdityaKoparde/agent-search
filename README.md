@@ -5,6 +5,16 @@ trust score and a reason. Built for Hack the Flame 2.0.
 
 The problem statement is in [PROBLEM.md](PROBLEM.md).
 
+## Watch the walkthrough
+
+A 48-second screen recording of a real browser using the demo page:
+
+- Video page: https://agent-search-walkthrough-3psl3o.freebuff.site/
+- Direct file: https://agent-search-walkthrough-3psl3o.freebuff.site/walkthrough.mp4
+
+It shows one query going through `find`, `inspect` and `open`, first on the
+pricing page and then on a table.
+
 ## The three calls
 
 | Call | Input | Output |
