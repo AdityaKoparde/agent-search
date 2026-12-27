@@ -10,8 +10,15 @@ from typing import Any
 import httpx
 
 CACHE_DIR = pathlib.Path(os.getenv("AGENT_SEARCH_CACHE", ".cache"))
-USER_AGENT = "AgentSearch/0.1 (hackathon prototype; +local)"
+USER_AGENT = "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36"
 EXTRACT_URL = "https://api.tavily.com/extract"
+
+
+def _is_stub(markdown: str) -> bool:
+    """A cookie wall or a page frame with no article text."""
+    head = markdown[:600]
+    return ("Please help us improve our site" in head or "Skip to main content" in head
+            or "Enable JavaScript" in head)
 
 
 def _extract_markdown(url: str) -> dict[str, Any] | None:
@@ -34,7 +41,7 @@ def _extract_markdown(url: str) -> dict[str, Any] | None:
     if not results:
         return None
     markdown = results[0].get("raw_content") or ""
-    if len(markdown.strip()) < 200:
+    if len(markdown.strip()) < 200 or _is_stub(markdown):
         return None
     return {
         "status": 200,
@@ -80,6 +87,21 @@ def _short(url: str) -> str:
     return hashlib.sha1(url.encode("utf-8")).hexdigest()[:16]
 
 
+def extract_markdown(url: str) -> dict[str, Any] | None:
+    """Read a page through Tavily extract (PDF, blocked or JavaScript-only page)."""
+    md_file = CACHE_DIR / f"{_short(url)}.md"
+    if md_file.exists():
+        md = md_file.read_text(encoding="utf-8", errors="replace")
+        if len(md.strip()) >= 200 and not _is_stub(md):
+            return {"status": 200, "url": url, "html": md, "format": "markdown", "error": None}
+    extracted = _extract_markdown(url)
+    if not extracted:
+        return None
+    CACHE_DIR.mkdir(parents=True, exist_ok=True)
+    md_file.write_text(extracted["html"], encoding="utf-8")
+    return extracted
+
+
 def _read_local(url: str) -> dict[str, Any] | None:
     raw = url[7:] if url.startswith("file://") else url
     path = pathlib.Path(raw)
@@ -102,6 +124,10 @@ def _is_local(url: str) -> bool:
     return pathlib.Path(url).exists()
 
 
+def is_remote(url: str) -> bool:
+    return url.startswith(("http://", "https://"))
+
+
 def fetch(url: str, timeout: float = 12.0, use_cache: bool = True,
           cookie: str | None = None) -> dict[str, Any]:
     """Return {status, url, html, error}. Never raises for a plain HTTP error.
@@ -117,15 +143,19 @@ def fetch(url: str, timeout: float = 12.0, use_cache: bool = True,
 
     CACHE_DIR.mkdir(parents=True, exist_ok=True)
     cache_file = CACHE_DIR / f"{_short(url)}.html"
+    md_file = CACHE_DIR / f"{_short(url)}.md"
     if use_cache and not cookie and cache_file.exists():
-        cached = cache_file.read_text(encoding="utf-8", errors="replace")
         return {
             "status": 200,
             "url": url,
-            "html": cached,
-            "format": "markdown" if cache_file.suffix == ".md" else "html",
+            "html": cache_file.read_text(encoding="utf-8", errors="replace"),
+            "format": "html",
             "error": None,
         }
+    if use_cache and not cookie and md_file.exists():
+        md = md_file.read_text(encoding="utf-8", errors="replace")
+        if len(md.strip()) >= 200 and not _is_stub(md):
+            return {"status": 200, "url": url, "html": md, "format": "markdown", "error": None}
 
     headers = {"User-Agent": USER_AGENT, "Accept": "text/html,*/*"}
     if cookie:
@@ -149,9 +179,8 @@ def fetch(url: str, timeout: float = 12.0, use_cache: bool = True,
     html = resp.text if resp.status_code < 400 and readable else ""
     if not html or len(html) < 500:
         # A PDF, a blocked page or an empty JavaScript shell. Try Tavily extract.
-        extracted = _extract_markdown(url)
+        extracted = extract_markdown(url)
         if extracted:
-            cache_file.with_suffix(".md").write_text(extracted["html"], encoding="utf-8")
             return extracted
     if use_cache and html and not cookie:
         cache_file.write_text(html, encoding="utf-8")
