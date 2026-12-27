@@ -1,8 +1,7 @@
 # Agent Search
 
 Three calls that hand an agent one slice of one page, with a date, a
-trust score and a reason. Built for Hack the Flame 2.0 by team TAJCoderX
-(Aditya B Koparde).
+trust score and a reason. Built for Hack the Flame 2.0 by team TAJCoderX.
 
 The problem statement is in [PROBLEM.md](PROBLEM.md).
 
@@ -29,8 +28,7 @@ runs locally with one command.
 A 2 minute 35 second narrated demo of the project, the API, the working
 prototype, the build and the measured results:
 
-- Video page: https://agent-search-walkthrough-3psl3o.freebuff.site/
-- Direct file: https://agent-search-walkthrough-3psl3o.freebuff.site/walkthrough.mp4
+- Demo Video: https://youtu.be/TBtW1hkG6aE
 
 ## The three calls
 
