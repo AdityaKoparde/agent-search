@@ -1,7 +1,7 @@
 """Turn a page into slices: sections, tables and charts, plus warnings.
 
-Slice ids are positional (s0, s1, ...). They stay the same while the page
-does not change, so an agent can call inspect then open.
+Slice ids are positional (s0, s1, ...). They stay the same while the page does
+not change, so an agent can call inspect then open.
 """
 
 from __future__ import annotations
@@ -144,11 +144,43 @@ def _table_to_text(rows: list[list[str]]) -> str:
     return "\n".join(lines)
 
 
+STATEMENT_HEAD = re.compile(
+    r"^(consolidated (statements?|balance sheets?)|statements? of (financial position|operations"
+    r"|income|cash flows?|comprehensive|stockholders)|balance sheets?|notes to (the )?consolidated"
+    r"|table of contents|schedule[s]?|exhibit[s]?)\b",
+    re.I,
+)
+
+
+def looks_like_heading(text: str) -> bool:
+    """Many filings and PDFs use bold or all-caps text instead of <h1> tags."""
+    t = text.strip()
+    if not t or len(t) > 90:
+        return False
+    words = t.split()
+    if len(words) > 12:
+        return False
+    letters = [c for c in t if c.isalpha()]
+    if not letters:
+        return False
+    if sum(1 for c in letters if c.isupper()) / len(letters) > 0.85 and len(words) >= 2:
+        return True
+    return bool(STATEMENT_HEAD.match(t)) and not t.endswith((".", ";"))
+
+
 class _Builder:
     def __init__(self) -> None:
         self.slices: list[dict[str, Any]] = []
         self.buf: list[str] = []
         self.path: list[str] = []
+
+    def heading(self, text: str) -> None:
+        """A heading found in the text, not in a heading tag."""
+        self.flush()
+        if self.path:
+            self.path[-1] = text
+        else:
+            self.path.append(text)
 
     def add_text(self, text: str, kind: str = "text") -> None:
         if text:
@@ -204,12 +236,20 @@ def _walk(node: Tag, b: _Builder) -> None:
                 continue
             if _link_ratio(child) > 0.85:
                 continue
-            b.add_text(norm(child.get_text(" ", strip=True)))
+            text = norm(child.get_text(" ", strip=True))
+            if looks_like_heading(text):
+                b.heading(text)
+                continue
+            b.add_text(text)
         elif name in CONTAINERS:
             if child.find(list(HEADINGS) + ["table", "ul", "ol", "p", "div", "section", "article"]):
                 _walk(child, b)
             elif _link_ratio(child) <= 0.85:
-                b.add_text(norm(child.get_text(" ", strip=True)))
+                text = norm(child.get_text(" ", strip=True))
+                if looks_like_heading(text):
+                    b.heading(text)
+                else:
+                    b.add_text(text)
         else:
             text = norm(child.get_text(" ", strip=True))
             if text:
@@ -291,7 +331,7 @@ def parse_markdown(md: str, url: str) -> dict[str, Any]:
         warnings.append("no date on the page; freshness is unknown")
     if WALL.search(raw_text):
         warnings.append("login wall or paywall text found; content may be incomplete")
-    if body_tokens < 60:
+    if body_tokens < 120:
         warnings.append("very little text; the page may need JavaScript to render")
     probe = raw_text.lower()
     hits = [note for pattern, note in INJECTION if re.search(pattern, probe)]
