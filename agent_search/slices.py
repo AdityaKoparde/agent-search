@@ -1,7 +1,7 @@
 """Turn a page into slices: sections, tables and charts, plus warnings.
 
-Slice ids are positional (s0, s1, ...). They stay the same while the page does
-not change, so an agent can call inspect then open.
+Slice ids are positional (s0, s1, ...). They stay the same while the page
+does not change, so an agent can call inspect then open.
 """
 
 from __future__ import annotations
@@ -268,6 +268,8 @@ def _strip_md_links(line: str) -> str:
 
 def parse_markdown(md: str, url: str) -> dict[str, Any]:
     """Same shape as parse(), but from Tavily extract markdown (PDFs, blocked pages)."""
+    # OCR and PDF columns often break a word with a hyphen at the line end.
+    md = re.sub(r"(?<=[A-Za-z])-\s*\n\s*(?=[a-z])", "", md)
     lines = md.splitlines()
     b = _Builder()
     chart_captions: list[str] = []
