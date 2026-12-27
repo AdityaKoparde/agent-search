@@ -12,7 +12,7 @@ from bs4 import BeautifulSoup
 
 from .slices import norm
 
-TIMEOUT = 20.0
+TIMEOUT = 9.0
 TAVILY_URL = "https://api.tavily.com/search"
 
 
@@ -157,6 +157,34 @@ def local_index(root: str | pathlib.Path, query: str, limit: int) -> list[dict[s
     for item in scored:
         item.pop("_score", None)
     return scored[:limit]
+
+
+def pinned(query: str) -> list[dict[str, Any]]:
+    """Documents a query names outright. RFC 9113 is one URL, not a search."""
+    out: list[dict[str, Any]] = []
+    for number in dict.fromkeys(re.findall(r"\bRFC[\s-]?(\d{3,5})\b", query, re.I)):
+        out.append({
+            "url": f"https://www.rfc-editor.org/rfc/rfc{number}.html",
+            "title": f"RFC {number}",
+            "snippet": f"Request for Comments {number}",
+            "date": None,
+            "_provider": "pinned",
+        })
+    for number in dict.fromkeys(re.findall(r"\bPEP[\s-]?(\d{3,4})\b", query, re.I)):
+        url = f"https://peps.python.org/pep-{int(number):04d}/"
+        try:
+            if httpx.head(url, timeout=3.0, follow_redirects=True).status_code >= 400:
+                continue
+        except Exception:
+            continue
+        out.append({
+            "url": url,
+            "title": f"PEP {int(number)}",
+            "snippet": f"Python Enhancement Proposal {number}",
+            "date": None,
+            "_provider": "pinned",
+        })
+    return out
 
 
 def search(query: str, limit: int = 10, local_root: str | None = "fixtures") -> list[dict[str, Any]]:
